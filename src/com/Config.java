@@ -5,7 +5,7 @@ import java.util.Properties;
 public class Config {
 
 	private int NUMBER_OF_CHROMOSOMES_PER_GENERATION = 5000; // population size
-	private int NUMBER_OF_GENERATIONS_TO_RUN = 5000;
+	private int NUMBER_OF_GENERATIONS_TO_RUN = 500;
 	private int DUPLICATE_LOCATION_SCORE_PENALTY = 5000;
 	private int CHROMOSOME_LENGTH_MULTIPLIER = 6;
 	private double CHROMOSOME_SHUFFLE_ODDS_MULTIPLIER = 2.0D;
@@ -15,6 +15,8 @@ public class Config {
 	private double FIRST_MUTATION_PERCENTAGE = 10.0D; // 10.0
 	private double SECOND_MUTATION_PERCENTAGE = 7.0D; // 7.0
 	private double THIRD_MUTATION_PERCENTAGE = 5.0D; // 5.0
+	private int inversionPercentage = 10;
+	private int tournamentSize = 3;
 
 	public Config(Properties propertyFile) {
 
@@ -142,7 +144,7 @@ public class Config {
 					try {
 						tempDouble = Double.parseDouble(value);
 
-						if (tempDouble <= 99.9D && tempDouble >= 0D) {
+						if (tempDouble <= 100D && tempDouble >= 0D) {
 							FIRST_MUTATION_PERCENTAGE = tempDouble;
 						}
 					} catch (NumberFormatException e) {
@@ -155,7 +157,7 @@ public class Config {
 					try {
 						tempDouble = Double.parseDouble(value);
 
-						if (tempDouble <= 99.9D && tempDouble >= 0D) {
+						if (tempDouble <= 100D && tempDouble >= 0D) {
 							SECOND_MUTATION_PERCENTAGE = tempDouble;
 						}
 					} catch (NumberFormatException e) {
@@ -168,7 +170,7 @@ public class Config {
 					try {
 						tempDouble = Double.parseDouble(value);
 
-						if (tempDouble <= 99.9D && tempDouble >= 0D) {
+						if (tempDouble <= 100D && tempDouble >= 0D) {
 							THIRD_MUTATION_PERCENTAGE = tempDouble;
 						}
 					} catch (NumberFormatException e) {
@@ -176,11 +178,27 @@ public class Config {
 					}
 
 					break;
+				case INVERSION_PERCENTAGE:
+					inversionPercentage = readInt(value, 0, 100, inversionPercentage);
+					break;
+				case TOURNAMENT_SIZE:
+					tournamentSize = readInt(value, 2, 10, tournamentSize);
+					break;
+
 				}
 
 			}
 		}
 
+	}
+
+	private static int readInt(String value, int minimum, int maximum, int fallback) {
+		try {
+			int number = Integer.parseInt(value);
+			return number >= minimum && number <= maximum ? number : fallback;
+		} catch (NumberFormatException invalidNumber) {
+			return fallback;
+		}
 	}
 
 	public Properties createPropertiesFile() {
@@ -198,6 +216,9 @@ public class Config {
 		prop.setProperty(ConfigPropertyKeys.FIRST_MUTATION_PERCENTAGE.toString(), Double.toString(FIRST_MUTATION_PERCENTAGE));
 		prop.setProperty(ConfigPropertyKeys.SECOND_MUTATION_PERCENTAGE.toString(), Double.toString(SECOND_MUTATION_PERCENTAGE));
 		prop.setProperty(ConfigPropertyKeys.THIRD_MUTATION_PERCENTAGE.toString(), Double.toString(THIRD_MUTATION_PERCENTAGE));
+
+		prop.setProperty(ConfigPropertyKeys.INVERSION_PERCENTAGE.name(), Integer.toString(inversionPercentage));
+		prop.setProperty(ConfigPropertyKeys.TOURNAMENT_SIZE.name(), Integer.toString(tournamentSize));
 
 		return prop;
 	}
@@ -244,6 +265,14 @@ public class Config {
 
 	public double getTHIRD_MUTATION_PERCENTAGE() {
 		return THIRD_MUTATION_PERCENTAGE;
+	}
+
+	public int getInversionPercentage() {
+		return inversionPercentage;
+	}
+
+	public int getTournamentSize() {
+		return tournamentSize;
 	}
 
 }

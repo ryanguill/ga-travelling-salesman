@@ -1,50 +1,48 @@
 package com;
 
-public class Gene {
-
-	private final String value;
-
-	public Gene(String value) {
-
-		this.value = value;
-	}
-
-	public String toString() {
-		return value;
-	}
+public record Gene(String value) {
+	private static final int ALPHABET_SIZE = 26;
+	static final int TRIPLET_COUNT = ALPHABET_SIZE * ALPHABET_SIZE * ALPHABET_SIZE;
+	private static final String[] TRIPLETS = triplets();
 
 	public String getValue() {
 		return value;
 	}
 
 	@Override
-	public int hashCode() {
-		final int prime = 31;
-		int result = 1;
-		result = prime * result + ((value == null) ? 0 : value.hashCode());
-		return result;
+	public String toString() {
+		return value;
 	}
 
-	@Override
-	public boolean equals(Object obj) {
-		if (this == obj) {
-			return true;
+	static short encode(String triplet) {
+		if (triplet.length() != 3) {
+			throw new IllegalArgumentException("Expected a three-letter gene");
 		}
-		if (obj == null) {
-			return false;
-		}
-		if (!(obj instanceof Gene)) {
-			return false;
-		}
-		Gene other = (Gene) obj;
-		if (value == null) {
-			if (other.value != null) {
-				return false;
+		int code = 0;
+		for (int i = 0; i < 3; i++) {
+			int letter = triplet.charAt(i) - 'A';
+			if (letter < 0 || letter >= ALPHABET_SIZE) {
+				throw new IllegalArgumentException("Expected an uppercase gene");
 			}
-		} else if (!value.equals(other.value)) {
-			return false;
+			code = code * ALPHABET_SIZE + letter;
 		}
-		return true;
+		return (short) code;
 	}
 
+	static String decode(short code) {
+		return TRIPLETS[code];
+	}
+
+	private static String[] triplets() {
+		String[] triplets = new String[TRIPLET_COUNT];
+		int code = 0;
+		for (char first = 'A'; first <= 'Z'; first++) {
+			for (char second = 'A'; second <= 'Z'; second++) {
+				for (char third = 'A'; third <= 'Z'; third++) {
+					triplets[code++] = new String(new char[] { first, second, third });
+				}
+			}
+		}
+		return triplets;
+	}
 }

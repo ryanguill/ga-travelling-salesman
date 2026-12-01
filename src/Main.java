@@ -2,10 +2,17 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 import java.util.Properties;
+import java.util.Random;
 
 import com.Config;
+import com.Experiment;
 import com.GeneticAlgorithmTravellingSalesman;
+import com.ReplayWriter;
 
 public class Main {
 
@@ -15,9 +22,24 @@ public class Main {
 															// the directory
 															// hidden.
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws IOException {
+		boolean live = args.length == 1 && args[0].equals("--live");
+		if (!live && args.length != 0 && (args.length != 2 || !args[0].equals("--replay"))) {
+			System.err.println("Usage: java [-Dgats.seed=42] [-Dgats.experiment=baseline|fitness|inversion|tournament] -cp <classes> Main [--replay <file> | --live]");
+			System.exit(2);
+		}
+		Experiment experiment = Experiment.fromId(System.getProperty("gats.experiment", "baseline"));
+		String seed = System.getProperty("gats.seed");
+		Random random = seed == null ? new Random() : new Random(Long.parseLong(seed));
 
 		File settingsDirectory = getSettingsDirectory();
+		if (live) {
+			Config config = new Config(readProperties(settingsDirectory));
+			PrintWriter output = new PrintWriter(System.out, true);
+			ReplayWriter replay = new ReplayWriter(output, 25);
+			new GeneticAlgorithmTravellingSalesman(config, random, replay, false, experiment).commenceAlgorithm();
+			return;
+		}
 
 		Properties properties;
 
@@ -58,10 +80,17 @@ public class Main {
 			System.out.print(i + "... ");
 		}
 
-		GeneticAlgorithmTravellingSalesman ga = new GeneticAlgorithmTravellingSalesman(
-				config);
-
-		ga.commenceAlgorithm();
+		if (args.length == 0) {
+			new GeneticAlgorithmTravellingSalesman(config, random, null, true, experiment).commenceAlgorithm();
+		} else {
+			try (PrintWriter output = new PrintWriter(Files.newBufferedWriter(
+					Paths.get(args[1]), StandardCharsets.UTF_8))) {
+				new GeneticAlgorithmTravellingSalesman(config, random, new ReplayWriter(output), true, experiment).commenceAlgorithm();
+				if (output.checkError()) {
+					throw new IOException("Could not write replay to " + args[1]);
+				}
+			}
+		}
 
 		System.out.println();
 
